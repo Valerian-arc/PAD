@@ -1,0 +1,42 @@
+# generat pentru PAD Lab 3 – vezi k8s/README în README.md
+# Redis: cache-ul gateway-ului
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis, namespace: padlab3 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      containers:
+        - { name: redis, image: "redis:7", ports: [{ containerPort: 6379 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: padlab3 }
+spec:
+  selector: { app: redis }
+  ports: [{ port: 6379 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis-ui, namespace: padlab3 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: redis-ui } }
+  template:
+    metadata: { labels: { app: redis-ui } }
+    spec:
+      containers:
+        - name: ui
+          image: rediscommander/redis-commander:latest
+          env: [{ name: REDIS_HOSTS, value: "gateway-cache:redis:6379" }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis-ui, namespace: padlab3 }
+spec:
+  type: NodePort
+  selector: { app: redis-ui }
+  ports: [{ port: 8081, nodePort: 30090 }]

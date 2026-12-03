@@ -1,0 +1,116 @@
+# generat pentru PAD Lab 3 – vezi k8s/README în README.md
+# Warehouse 3: replica set Mongo (3 pod-uri: 1 PRIMARY + 2 SECONDARY) + API-ul lui
+---
+# Service headless: fiecare pod Mongo primește un nume DNS stabil (wh3-db-0.wh3-db, ...),
+# necesar fiindcă replica set-ul își ține minte membrii după nume
+apiVersion: v1
+kind: Service
+metadata: { name: wh3-db, namespace: padlab3 }
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: { app: wh3-db }
+  ports: [{ port: 27017 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: wh3-db, namespace: padlab3 }
+spec:
+  serviceName: wh3-db
+  replicas: 3
+  selector: { matchLabels: { app: wh3-db } }
+  template:
+    metadata: { labels: { app: wh3-db } }
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7
+          args: ["--replSet", "rs-wh3", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+          ports: [{ containerPort: 27017 }]
+          # probă TCP (ieftină); o probă cu mongosh ar porni un proces Node.js la fiecare verificare
+          readinessProbe:
+            tcpSocket: { port: 27017 }
+            periodSeconds: 10
+          resources:
+            requests: { memory: 200Mi }
+            limits: { memory: 450Mi }
+          volumeMounts: [{ name: data, mountPath: /data/db }]
+      # emptyDir: un pod recreat pornește gol și își copiază datele de la ceilalți membri (initial sync)
+      volumes: [{ name: data, emptyDir: {} }]
+---
+# Job: rulează o singură dată – inițializează replica set-ul și populează baza (aceleași scripturi ca în compose)
+apiVersion: batch/v1
+kind: Job
+metadata: { name: wh3-init, namespace: padlab3 }
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: mongo:7
+          command: ["bash", "/scripts/init-replica.sh"]
+          env:
+            - { name: RS, value: rs-wh3 }
+            - { name: MEMBERS, value: "wh3-db-0.wh3-db:27017,wh3-db-1.wh3-db:27017,wh3-db-2.wh3-db:27017" }
+          volumeMounts: [{ name: scripts, mountPath: /scripts }]
+      volumes: [{ name: scripts, configMap: { name: mongo-scripts } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: wh3-api, namespace: padlab3 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: wh3-api } }
+  template:
+    metadata: { labels: { app: wh3-api } }
+    spec:
+      containers:
+        - name: api
+          image: padlab3-dw
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: Node__Id, value: wh3 }
+            - { name: Node__AdvertiseUrl, value: "http://wh3-api:8080" }
+            - { name: Gateway__Url, value: "http://gateway:8080" }
+            - { name: Mongo__ConnectionString, value: "mongodb://wh3-db-0.wh3-db:27017,wh3-db-1.wh3-db:27017,wh3-db-2.wh3-db:27017/?replicaSet=rs-wh3" }
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 10
+          resources:
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: wh3-api, namespace: padlab3 }
+spec:
+  selector: { app: wh3-api }
+  ports: [{ port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mongo-express-wh3, namespace: padlab3 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: mongo-express-wh3 } }
+  template:
+    metadata: { labels: { app: mongo-express-wh3 } }
+    spec:
+      containers:
+        - name: ui
+          image: mongo-express:1.0.2
+          env:
+            - { name: ME_CONFIG_MONGODB_URL, value: "mongodb://wh3-db-0.wh3-db:27017,wh3-db-1.wh3-db:27017,wh3-db-2.wh3-db:27017/?replicaSet=rs-wh3" }
+            - { name: ME_CONFIG_BASICAUTH, value: "false" }
+          resources:
+            limits: { memory: 200Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mongo-express-wh3, namespace: padlab3 }
+spec:
+  type: NodePort
+  selector: { app: mongo-express-wh3 }
+  ports: [{ port: 8081, nodePort: 30083 }]

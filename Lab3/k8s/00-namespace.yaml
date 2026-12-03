@@ -1,0 +1,4 @@
+# generat pentru PAD Lab 3 – vezi k8s/README în README.md
+apiVersion: v1
+kind: Namespace
+metadata: { name: padlab3 }

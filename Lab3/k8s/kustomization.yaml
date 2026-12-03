@@ -1,0 +1,20 @@
+# kubectl apply -k k8s   (sau ./k8s/deploy.sh, care construiește și imaginile)
+namespace: padlab3
+resources:
+  - 00-namespace.yaml
+  - 10-redis.yaml
+  - 20-gateway.yaml
+  - 30-wh1.yaml
+  - 31-wh2.yaml
+  - 32-wh3.yaml
+  - 33-wh4.yaml
+  - 34-wh5.yaml
+  - 40-sync.yaml
+# scripturile Mongo din infra/ devin un ConfigMap montat în Job-urile de inițializare
+configMapGenerator:
+  - name: mongo-scripts
+    files:
+      - init-replica.sh=mongo-scripts/init-replica.sh
+      - seed.js=mongo-scripts/seed.js
+generatorOptions:
+  disableNameSuffixHash: true
