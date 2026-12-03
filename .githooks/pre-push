@@ -1,0 +1,15 @@
+#!/bin/sh
+# Hook git „pre-push”: rulează ÎNAINTE ca git push să trimită ceva pe GitHub.
+# Dacă pică vreun test (unit sau integrare), scriptul iese cu cod ≠ 0 și git anulează push-ul.
+# Activare (o singură dată per clonă):  git config core.hooksPath .githooks
+
+ROOT=$(git rev-parse --show-toplevel)
+echo "▶ pre-push: rulez testele Lab4 (unit + integrare)…"
+
+if ! dotnet test "$ROOT/Lab4/PadLab4.slnx" --nologo -v quiet; then
+  echo ""
+  echo "✖ Testele au picat → PUSH ANULAT. Repară testele și încearcă din nou."
+  exit 1
+fi
+
+echo "✔ Toate testele au trecut → push permis."

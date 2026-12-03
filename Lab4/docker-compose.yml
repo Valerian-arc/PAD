@@ -1,0 +1,152 @@
+# PAD Lab 3 – Data Warehouse distribuit în spatele unui API Gateway
+#
+#   Postman ──► gateway :5100 ──round-robin──► wh1-api ──► rs-wh1 (wh1-db-1 PRIMARY, wh1-db-2, wh1-db-3)
+#                  │   (YARP)               ├─► wh2-api ──► rs-wh2 (wh2-db-1, wh2-db-2, wh2-db-3)
+#                  │                        └─► wh3-api ──► rs-wh3 (wh3-db-1, wh3-db-2, wh3-db-3)
+#                  ├── Redis :6379 (cache + evidența clienților)
+#                  └── service discovery + health check + circuit breaker + prioritate
+#   sync :5200 ── change streams ──► ține identice cele 3 baze (wh1 / wh2 / wh3)
+#
+# Pornire:  docker compose up -d --build        Oprire (cu ștergerea datelor): docker compose down -v
+#
+# Totul e deschis spre Mac, ca să se poată vedea:
+#   gateway        http://localhost:5100       (singura adresă de care are nevoie clientul)
+#   API direct     http://localhost:5101 / 5102 / 5103
+#   sync           http://localhost:5200/status
+#   mongo-express  http://localhost:8081 / 8082 / 8083   (UI pentru bazele wh1 / wh2 / wh3)
+#   redis UI       http://localhost:8090
+#   Compass        mongodb://localhost:27011/?directConnection=true  (wh1-db-1; 27012, 27013; wh2: 2702x; wh3: 2703x)
+name: padlab3
+
+x-mongo: &mongo
+  image: mongo:7
+  # fiecare membru face parte din replica set-ul warehouse-ului lui; cache mic ca să încapă 9 baze în RAM
+  restart: unless-stopped
+
+x-init: &init
+  image: mongo:7
+  entrypoint: ["bash", "/scripts/init-replica.sh"]
+  volumes: ["./infra/mongo:/scripts:ro"]
+  restart: "no"
+
+x-api: &api
+  build: { context: ., dockerfile: DwNode/Dockerfile }
+  image: padlab3-dw
+  restart: unless-stopped
+
+services:
+  # ─────────────── warehouse 1 ───────────────
+  wh1-db-1: { <<: *mongo, command: ["--replSet", "rs-wh1", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27011:27017"] }
+  wh1-db-2: { <<: *mongo, command: ["--replSet", "rs-wh1", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27012:27017"] }
+  wh1-db-3: { <<: *mongo, command: ["--replSet", "rs-wh1", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27013:27017"] }
+  wh1-init:
+    <<: *init
+    environment: { RS: rs-wh1, MEMBERS: "wh1-db-1:27017,wh1-db-2:27017,wh1-db-3:27017" }
+    depends_on: [wh1-db-1, wh1-db-2, wh1-db-3]
+  wh1-api:
+    <<: *api
+    ports: ["5101:8080"]
+    environment:
+      Node__Id: wh1
+      Node__AdvertiseUrl: http://wh1-api:8080
+      Gateway__Url: http://gateway:8080
+      Mongo__ConnectionString: mongodb://wh1-db-1:27017,wh1-db-2:27017,wh1-db-3:27017/?replicaSet=rs-wh1
+    depends_on: { wh1-init: { condition: service_completed_successfully } }
+
+  # ─────────────── warehouse 2 ───────────────
+  wh2-db-1: { <<: *mongo, command: ["--replSet", "rs-wh2", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27021:27017"] }
+  wh2-db-2: { <<: *mongo, command: ["--replSet", "rs-wh2", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27022:27017"] }
+  wh2-db-3: { <<: *mongo, command: ["--replSet", "rs-wh2", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27023:27017"] }
+  wh2-init:
+    <<: *init
+    environment: { RS: rs-wh2, MEMBERS: "wh2-db-1:27017,wh2-db-2:27017,wh2-db-3:27017" }
+    depends_on: [wh2-db-1, wh2-db-2, wh2-db-3]
+  wh2-api:
+    <<: *api
+    ports: ["5102:8080"]
+    environment:
+      Node__Id: wh2
+      Node__AdvertiseUrl: http://wh2-api:8080
+      Gateway__Url: http://gateway:8080
+      Mongo__ConnectionString: mongodb://wh2-db-1:27017,wh2-db-2:27017,wh2-db-3:27017/?replicaSet=rs-wh2
+    depends_on: { wh2-init: { condition: service_completed_successfully } }
+
+  # ─────────────── warehouse 3 ───────────────
+  wh3-db-1: { <<: *mongo, command: ["--replSet", "rs-wh3", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27031:27017"] }
+  wh3-db-2: { <<: *mongo, command: ["--replSet", "rs-wh3", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27032:27017"] }
+  wh3-db-3: { <<: *mongo, command: ["--replSet", "rs-wh3", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"], ports: ["27033:27017"] }
+  wh3-init:
+    <<: *init
+    environment: { RS: rs-wh3, MEMBERS: "wh3-db-1:27017,wh3-db-2:27017,wh3-db-3:27017" }
+    depends_on: [wh3-db-1, wh3-db-2, wh3-db-3]
+  wh3-api:
+    <<: *api
+    ports: ["5103:8080"]
+    environment:
+      Node__Id: wh3
+      Node__AdvertiseUrl: http://wh3-api:8080
+      Gateway__Url: http://gateway:8080
+      Mongo__ConnectionString: mongodb://wh3-db-1:27017,wh3-db-2:27017,wh3-db-3:27017/?replicaSet=rs-wh3
+    depends_on: { wh3-init: { condition: service_completed_successfully } }
+
+  # ─────────────── sincronizarea bazelor ───────────────
+  sync:
+    build: { context: ., dockerfile: Sync/Dockerfile }
+    image: padlab3-sync
+    ports: ["5200:8080"]
+    environment:
+      Warehouses__wh1: mongodb://wh1-db-1:27017,wh1-db-2:27017,wh1-db-3:27017/?replicaSet=rs-wh1
+      Warehouses__wh2: mongodb://wh2-db-1:27017,wh2-db-2:27017,wh2-db-3:27017/?replicaSet=rs-wh2
+      Warehouses__wh3: mongodb://wh3-db-1:27017,wh3-db-2:27017,wh3-db-3:27017/?replicaSet=rs-wh3
+    depends_on:
+      wh1-init: { condition: service_completed_successfully }
+      wh2-init: { condition: service_completed_successfully }
+      wh3-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # ─────────────── gateway + cache ───────────────
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    restart: unless-stopped
+
+  gateway:
+    build: { context: ., dockerfile: Gateway/Dockerfile }
+    image: padlab3-gateway
+    ports: ["5100:8080"]          # singurul punct de intrare de care are nevoie clientul
+    environment:
+      Redis: redis:6379
+    depends_on: [redis]
+    restart: unless-stopped
+
+  # ─────────────── UI-uri pentru a vedea datele ───────────────
+  mongo-express-wh1: &me
+    image: mongo-express:1.0.2
+    ports: ["8081:8081"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://wh1-db-1:27017,wh1-db-2:27017,wh1-db-3:27017/?replicaSet=rs-wh1
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on: { wh1-init: { condition: service_completed_successfully } }
+    restart: unless-stopped
+  mongo-express-wh2:
+    <<: *me
+    ports: ["8082:8081"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://wh2-db-1:27017,wh2-db-2:27017,wh2-db-3:27017/?replicaSet=rs-wh2
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on: { wh2-init: { condition: service_completed_successfully } }
+  mongo-express-wh3:
+    <<: *me
+    ports: ["8083:8081"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://wh3-db-1:27017,wh3-db-2:27017,wh3-db-3:27017/?replicaSet=rs-wh3
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on: { wh3-init: { condition: service_completed_successfully } }
+
+  redis-ui:
+    image: rediscommander/redis-commander:latest
+    ports: ["8090:8081"]
+    environment:
+      REDIS_HOSTS: gateway-cache:redis:6379
+    depends_on: [redis]
+    restart: unless-stopped

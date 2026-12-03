@@ -1,0 +1,864 @@
+{
+  "info": {
+    "name": "PAD Lab 3 – Data Warehouse prin Gateway",
+    "description": "Toate cererile (în afară de folderul 7) merg doar la gateway: {{gateway}}. Urmărește headerele răspunsului: X-Served-By, X-Cache, X-Attempts, X-Tried-Nodes, X-Priority, X-Queue-Wait-Ms.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:5100"
+    },
+    {
+      "key": "sync",
+      "value": "http://localhost:5200"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. CRUD (JSON)",
+      "description": "Operațiile de bază. URL-urile conțin doar substantive; acțiunea e dată de metoda HTTP.",
+      "item": [
+        {
+          "name": "Lista angajaților (paginare)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees?offset=0&limit=5",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Header-ul X-Total-Count arată totalul. X-Served-By arată nodul care a răspuns."
+          }
+        },
+        {
+          "name": "Filtrare după departament",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees?department=IT&limit=20",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "IT"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Doar modificările după o dată",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees?updatedSince=2026-01-02T00:00:00Z&limit=100",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "updatedSince",
+                  "value": "2026-01-02T00:00:00Z"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Varianta pull: clientul cere doar ce s-a modificat după un moment."
+          }
+        },
+        {
+          "name": "Un angajat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees/1",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Creare (POST, id generat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "description": "201 Created + Location: /employees/{id}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Valerian Todiraș\",\n  \"position\": \"Frontend Developer\",\n  \"department\": \"IT\",\n  \"salary\": 2400\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Creare cu id ales (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/50",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "50"
+              ]
+            },
+            "description": "201 dacă nu exista, 200 dacă exista (înlocuire)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Test\",\n  \"position\": \"QA Engineer\",\n  \"department\": \"IT\",\n  \"salary\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modificare (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/50",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "50"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Test\",\n  \"position\": \"QA Lead\",\n  \"department\": \"IT\",\n  \"salary\": 2600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ștergere",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees/50",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "50"
+              ]
+            },
+            "description": "204 No Content; a doua oară 404"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. XML",
+      "description": "Clientul alege formatul: Accept / ?format= pentru răspuns, Content-Type pentru cerere. Se pot combina.",
+      "item": [
+        {
+          "name": "Lista în XML (Accept)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees?limit=3",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Un angajat în XML (?format=xml)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees/2?format=xml",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "2"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "xml"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Creare în XML (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "<Employee>\n  <Name>Xml Popescu</Name>\n  <Position>Intern</Position>\n  <Department>IT</Department>\n  <Salary>1000</Salary>\n</Employee>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modificare în XML (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/60",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "60"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "<Employee>\n  <Name>Xml Rusu</Name>\n  <Position>Junior Developer</Position>\n  <Department>IT</Department>\n  <Salary>1300</Salary>\n</Employee>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trimit JSON, primesc XML",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/61",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "61"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mix Format\",\n  \"position\": \"Dev\",\n  \"department\": \"IT\",\n  \"salary\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Șterge angajatul XML",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees/60",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "60"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Cache (Redis)",
+      "description": "Trimite aceeași cerere de 2 ori: prima X-Cache: MISS, a doua X-Cache: HIT (răspuns din Redis, fără nod DW). Expiră după 30 s; orice scriere golește cache-ul.",
+      "item": [
+        {
+          "name": "GET → MISS, apoi HIT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/employees?offset=0&limit=4",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "4"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Ocolire cache (BYPASS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bypass-Cache",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees?offset=0&limit=4",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "4"
+                }
+              ]
+            },
+            "description": "X-Bypass-Cache: true → mereu de la un nod DW"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Gateway: discovery, round-robin",
+      "description": "Clientul știe doar de gateway. Nodurile se înregistrează singure.",
+      "item": [
+        {
+          "name": "Nodurile înregistrate (health + circuit)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/registry/instances",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "registry",
+                "instances"
+              ]
+            },
+            "description": "health UP/DOWN = health check activ pe /health la 2 s; circuit CLOSED/OPEN/HALF_OPEN"
+          }
+        },
+        {
+          "name": "Round-robin (trimite de mai multe ori)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bypass-Cache",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/1",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "1"
+              ]
+            },
+            "description": "Urmărește X-Served-By: wh1 → wh2 → wh3 → wh1 ..."
+          }
+        },
+        {
+          "name": "Clienții ținuți în evidență (smart proxy)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/clients",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Circuit breaker + retry",
+      "description": "wh1 întârzie 3 s, gateway-ul taie conexiunea după 2 s și retrimite aceeași cerere la alt nod (X-Attempts: 2, X-Tried-Nodes: wh1,wh2). După 2 eșecuri circuitul lui wh1 devine OPEN 15 s.",
+      "item": [
+        {
+          "name": "Cerere cu wh1 lent (trimite de 4-5 ori)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bypass-Cache",
+                "value": "true"
+              },
+              {
+                "key": "X-Simulate-Delay-Ms",
+                "value": "3000"
+              },
+              {
+                "key": "X-Simulate-Delay-Node",
+                "value": "wh1"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees/3",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees",
+                "3"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST cu wh1 lent (fără duplicate la retry)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Simulate-Delay-Ms",
+                "value": "3000"
+              },
+              {
+                "key": "X-Simulate-Delay-Node",
+                "value": "wh1"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Retry Test\",\n  \"position\": \"Dev\",\n  \"department\": \"Retry\",\n  \"salary\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Starea circuitelor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/registry/instances",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "registry",
+                "instances"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Prioritate",
+      "description": "Header X-Priority: high | normal | low. Gateway-ul trimite cel mult 4 cereri simultan spre noduri; restul așteaptă într-o coadă ordonată după prioritate.",
+      "item": [
+        {
+          "name": "Test prioritate (16 low + 1 high)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/priority-tests?count=16&delayMs=1000",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "priority-tests"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "16"
+                },
+                {
+                  "key": "delayMs",
+                  "value": "1000"
+                }
+              ]
+            },
+            "description": "Cererea high, trimisă ultima, e primită la procesare imediat ce se eliberează un loc."
+          }
+        },
+        {
+          "name": "Cerere cu prioritate mare",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bypass-Cache",
+                "value": "true"
+              },
+              {
+                "key": "X-Priority",
+                "value": "high"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees?limit=2",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Răspunsul are X-Priority, X-Queue-Wait-Ms, X-Admission-Order"
+          }
+        },
+        {
+          "name": "Cerere cu prioritate mică",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bypass-Cache",
+                "value": "true"
+              },
+              {
+                "key": "X-Priority",
+                "value": "low"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/employees?limit=2",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Diagnostic (ocolesc gateway-ul)",
+      "description": "Doar pentru a arăta că fiecare warehouse are propria bază și că Sync le ține identice. Clientul normal nu le folosește.",
+      "item": [
+        {
+          "name": "Starea sincronizării",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sync}}/status",
+              "host": [
+                "{{sync}}"
+              ],
+              "path": [
+                "status"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "wh1 direct",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5101/employees?limit=100",
+              "host": [
+                "http://localhost:5101"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "wh2 direct",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5102/employees?limit=100",
+              "host": [
+                "http://localhost:5102"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "wh3 direct",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5103/employees?limit=100",
+              "host": [
+                "http://localhost:5103"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Creare direct în wh2 (apare și în wh1, wh3)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:5102/employees/77",
+              "host": [
+                "http://localhost:5102"
+              ],
+              "path": [
+                "employees",
+                "77"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Direct In Wh2\",\n  \"position\": \"Dev\",\n  \"department\": \"IT\",\n  \"salary\": 1777\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# Lab4 – CI/CD: la fiecare push în branch-ul Lab4
+#   1. test    – rulează testele unit + integrare
+#   2. pages   – publică Lab4/frontend pe GitHub Pages, DOAR dacă testele au trecut
+name: Lab4 – teste și deploy
+
+on:
+  push:
+    branches: [Lab4]
+    paths: ["Lab4/**", ".github/workflows/lab4.yml"]
+  workflow_dispatch: # permite rularea manuală din tab-ul Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lab4
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Teste (unit + integrare)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Rulează testele
+        run: dotnet test Lab4/PadLab4.slnx --logger "console;verbosity=normal"
+
+  pages:
+    name: Deploy GitHub Pages
+    needs: test # nu pornește dacă job-ul de teste a picat
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Lab4/frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4
