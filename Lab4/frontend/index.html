@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PAD Lab 4 – Data Warehouse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>PAD – Laboratorul 4</h1>
+    <p class="subtitle">Deploy în cloud: Data Warehouse distribuit (Lab 3) pe Azure</p>
+    <!-- Schimbă textul de mai jos și fă push: în 1–2 minute apare pe GitHub Pages -->
+    <p class="version">Versiunea 1</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Angajați</h2>
+      <p id="status" class="muted">Se încarcă…</p>
+      <table id="employees" hidden>
+        <thead>
+          <tr><th>Nume</th><th>Funcție</th><th>Departament</th><th>Salariu</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <button id="reload">Reîncarcă</button>
+    </section>
+  </main>
+
+  <footer>Valerian Todiraș · UTM · PAD 2026</footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

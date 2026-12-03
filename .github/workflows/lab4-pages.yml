@@ -1,0 +1,32 @@
+# Publică Lab4/frontend pe GitHub Pages la fiecare push în branch-ul Lab4
+name: Lab4 – GitHub Pages
+
+on:
+  push:
+    branches: [Lab4]
+    paths: ["Lab4/frontend/**", ".github/workflows/lab4-pages.yml"]
+  workflow_dispatch: # permite rularea manuală din tab-ul Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Lab4/frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4
