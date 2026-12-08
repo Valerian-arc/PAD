@@ -1,2 +1,2 @@
-// Adresa gateway-ului din Azure. Rămâne goală până facem deploy-ul în cloud (pasul pentru nota 8).
-window.API_URL = "";
+// Adresa gateway-ului din Azure Container Apps (singurul punct de intrare pentru clienți)
+window.API_URL = "https://gateway.calmisland-1decd281.westeurope.azurecontainerapps.io";
