@@ -23,6 +23,12 @@ builder.Services.AddSingleton<CircuitBreakers>();
 builder.Services.AddSingleton<PriorityGate>();
 builder.Services.AddHttpClient();
 
+// CORS: pagina de pe GitHub Pages (alt domeniu) are voie să apeleze gateway-ul din browser
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()
+    .WithExposedHeaders("X-Total-Count", "X-Served-By", "X-Cache")));
+
 // YARP pornește fără noduri; InstanceRegistry le adaugă pe măsură ce se înregistrează
 builder.Services.AddReverseProxy()
     .LoadFromMemory(InstanceRegistry.Routes, [InstanceRegistry.Cluster([])]);
@@ -34,6 +40,7 @@ var breakers = app.Services.GetRequiredService<CircuitBreakers>();
 var gate = app.Services.GetRequiredService<PriorityGate>();
 var maxAttempts = app.Configuration.GetValue("MaxAttempts", 3);
 
+app.UseCors();
 app.UseMiddleware<ClientTrackingMiddleware>();
 app.UseMiddleware<RedisCacheMiddleware>();
 

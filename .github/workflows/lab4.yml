@@ -30,6 +30,26 @@ jobs:
       - name: Rulează testele
         run: dotnet test Lab4/PadLab4.slnx --logger "console;verbosity=normal"
 
+  images:
+    name: Imagini Docker → Azure Container Registry
+    needs: test # imaginile se construiesc doar din cod testat
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [DwNode, Gateway, Sync]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+      - name: Build + push ${{ matrix.service }}
+        run: |
+          IMAGE=${{ secrets.ACR_LOGIN_SERVER }}/$(echo ${{ matrix.service }} | tr A-Z a-z)
+          docker build -f Lab4/${{ matrix.service }}/Dockerfile -t $IMAGE:${{ github.sha }} -t $IMAGE:latest Lab4
+          docker push --all-tags $IMAGE
+
   pages:
     name: Deploy GitHub Pages
     needs: test # nu pornește dacă job-ul de teste a picat
