@@ -3,6 +3,7 @@
     <Project Path="DwNode/DwNode.csproj" />
     <Project Path="Gateway/Gateway.csproj" />
     <Project Path="Sync/Sync.csproj" />
+    <Project Path="McpServer/McpServer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/UnitTests/UnitTests.csproj" />
