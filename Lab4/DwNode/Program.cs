@@ -47,3 +47,6 @@ app.MapGet("/health", async (EmployeeRepository repo, CancellationToken ct) =>
 
 app.MapControllers();
 app.Run();
+
+// Declarat explicit public: testele de integrare (WebApplicationFactory<Program>) pornesc serviciul prin această clasă
+public partial class Program;
