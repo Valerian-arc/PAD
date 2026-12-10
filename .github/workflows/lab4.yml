@@ -1,6 +1,9 @@
 # Lab4 – CI/CD: la fiecare push în branch-ul Lab4
-#   1. test    – rulează testele unit + integrare
-#   2. pages   – publică Lab4/frontend pe GitHub Pages, DOAR dacă testele au trecut
+#   1. test    – rulează testele unit + integrare (dacă pică, nimic de mai jos nu pornește)
+#   2. images  – construiește imaginile Docker și le urcă în Azure Container Registry
+#   3. deploy  – actualizează cele 5 Container Apps din Azure cu imaginile noi
+#   4. smoke   – testează sistemul din cloud prin adresele lui publice
+#   5. pages   – publică Lab4/frontend pe GitHub Pages
 name: Lab4 – teste și deploy
 
 on:
@@ -49,6 +52,37 @@ jobs:
           IMAGE=${{ secrets.ACR_LOGIN_SERVER }}/$(echo ${{ matrix.service }} | tr A-Z a-z)
           docker build -f Lab4/${{ matrix.service }}/Dockerfile -t $IMAGE:${{ github.sha }} -t $IMAGE:latest Lab4
           docker push --all-tags $IMAGE
+
+  deploy:
+    name: Deploy în Azure Container Apps
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      # Autentificare fără parolă (OIDC): Azure are încredere doar în branch-ul Lab4 din acest repo,
+      # iar identitatea github-deployer are drepturi doar pe resource group-ul padlab4-rg
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Actualizează serviciile cu imaginile ${{ github.sha }}
+        run: |
+          set -e
+          REG=${{ secrets.ACR_LOGIN_SERVER }}; TAG=${{ github.sha }}; RG=padlab4-rg
+          az extension add -n containerapp --upgrade -y --only-show-errors
+          az containerapp update -g $RG -n gateway --container-name gateway --image $REG/gateway:$TAG -o none
+          for wh in wh1 wh2 wh3; do az containerapp update -g $RG -n $wh --image $REG/dwnode:$TAG -o none; done
+          az containerapp update -g $RG -n sync --image $REG/sync:$TAG -o none
+          az containerapp list -g $RG --query "[].{serviciu:name, imagine:properties.template.containers[0].image, stare:properties.runningStatus}" -o table
+
+  smoke:
+    name: Teste pe cloud (smoke)
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Testează sistemul din Azure
+        run: bash Lab4/azure/smoke-test.sh
 
   pages:
     name: Deploy GitHub Pages
