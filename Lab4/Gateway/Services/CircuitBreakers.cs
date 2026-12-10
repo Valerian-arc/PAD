@@ -11,7 +11,7 @@ namespace Gateway.Services;
 // Eșec = nodul nu răspunde în timp (timeout), conexiunea cade sau răspunde cu 5xx.
 public class CircuitBreakers(ILogger<CircuitBreakers> log)
 {
-    public const int FailureThreshold = 2;
+    public const int FailureThreshold = 3;
     public static readonly TimeSpan OpenDuration = TimeSpan.FromSeconds(15);
 
     public enum State { Closed, Open, HalfOpen }
