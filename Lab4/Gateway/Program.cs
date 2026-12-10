@@ -44,6 +44,9 @@ app.UseCors();
 app.UseMiddleware<ClientTrackingMiddleware>();
 app.UseMiddleware<RedisCacheMiddleware>();
 
+// ───────────── Endpoint simplu de salut ─────────────
+app.MapGet("/salut", () => "Salut");
+
 // ───────────── Service discovery: registrul nodurilor ─────────────
 app.MapPost("/registry/instances", (InstanceDto dto, InstanceRegistry registry) =>
 {
